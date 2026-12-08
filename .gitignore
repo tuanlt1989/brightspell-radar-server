@@ -1,0 +1,7 @@
+out/
+out2/
+work/
+*.log
+.uploaded
+.wrangler/
+node_modules/

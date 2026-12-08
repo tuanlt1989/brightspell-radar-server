@@ -1,0 +1,7 @@
+name = "brightspell-radar"
+main = "index.js"
+compatibility_date = "2026-12-01"
+
+[[r2_buckets]]
+binding = "RADAR"
+bucket_name = "brightspell-radar"
