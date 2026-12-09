@@ -10,6 +10,7 @@ for f in m["frames"]:
     if f["id"] in done: continue
     put(f"b/{f['id']}.bin", os.path.join(out, "b", f["id"] + ".bin"), "application/octet-stream", "public, max-age=3600")
     if f["kind"] == "obs": done.add(f["id"])
+put("rain.bin", os.path.join(out, "rain.bin"), "application/octet-stream", "public, max-age=60")
 put("frames.json", os.path.join(out, "frames.json"), "application/json", "public, max-age=60")
 open(st, "w").write("\n".join(sorted(done)))
 print("published", len(m["frames"]), "frames")

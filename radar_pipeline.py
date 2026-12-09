@@ -136,6 +136,11 @@ def advect(a, vy, vx, minutes):
     # phase corr gives shift to align a0->a1 reversed; sign: q(x) = p(x + d)  => pattern moves by -d
     return ndimage.map_coordinates(a, [R + vy * minutes, C + vx * minutes], order=1, mode="constant", cval=-20)
 
+RAIN_DBZ = 25.0
+def cells(a):
+    """0.1-degree max-reflectivity grid (350 rows N->S, 700 cols W->E) from the 0.01-degree MRMS grid."""
+    return a[:3500, :7000].reshape(350, 10, 700, 10).max(axis=(1, 3))
+
 def main(out, n_obs=12, step=10, n_now=6):
     T = os.path.join(out, "t"); os.makedirs(T, exist_ok=True)
     keys = pick_keys(n_obs, step)
@@ -153,11 +158,18 @@ def main(out, n_obs=12, step=10, n_now=6):
     mins = (dt.datetime.fromisoformat(frames[-1]["t"]) - dt.datetime.fromisoformat(frames[-2]["t"])).total_seconds() / 60
     vy, vx = motion_field(a0, a1, mins)
     t_last = dt.datetime.fromisoformat(frames[-1]["t"])
+    rain = np.zeros((350, 700), np.uint8); settled = cells(a1) >= RAIN_DBZ; rain[settled] = 255
     for i in range(1, n_now + 1):
         m = step * i; t = t_last + dt.timedelta(minutes=m); fid = "n" + t.strftime("%Y%m%dT%H%MZ")
         d = os.path.join(T, fid); shutil.rmtree(d, ignore_errors=True)
-        c = render_frame(advect(a1, vy, vx, m), d); pack_frame(d, os.path.join(out, "b", fid + ".bin")); print("now", fid, c, "tiles")
+        an = advect(a1, vy, vx, m)
+        hit = (cells(an) >= RAIN_DBZ) & (rain == 0); rain[hit] = i
+        c = render_frame(an, d); pack_frame(d, os.path.join(out, "b", fid + ".bin")); print("now", fid, c, "tiles")
         frames.append({"id": fid, "t": t.isoformat(), "kind": "nowcast"})
+    # rain.bin: 4-byte big-endian unix time of the last observed frame, then 350x700 uint8:
+    # 255 = raining now, k = rain expected within k*step min (k=1..n_now), 0 = none in the next n_now*step min
+    import struct
+    open(os.path.join(out, "rain.bin"), "wb").write(struct.pack(">I", int(t_last.timestamp())) + rain.tobytes())
     keep = {f["id"] for f in frames}
     for e in os.listdir(T):
         if e not in keep: shutil.rmtree(os.path.join(T, e))

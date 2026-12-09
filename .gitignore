@@ -5,3 +5,6 @@ work/
 .uploaded
 .wrangler/
 node_modules/
+push/node_modules/
+push/.wrangler/
+out3/

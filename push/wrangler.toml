@@ -1,0 +1,21 @@
+name = "brightspell-push"
+main = "index.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+TEAM_ID = "LP5M8H4C8Z"
+KEY_ID = "44N694Q5M2"
+BUNDLE_ID = "com.tuanapps.brightspell"
+
+[[r2_buckets]]
+binding = "RADAR"
+bucket_name = "brightspell-radar"
+
+[triggers]
+crons = ["*/5 * * * *"]
+
+# database_id is filled in after `wrangler d1 create brightspell-push`
+[[d1_databases]]
+binding = "DB"
+database_name = "brightspell-push"
+database_id = "c73a6872-a689-44dd-a5ec-f6677417652a"
