@@ -12,15 +12,15 @@ export default {
   async fetch(req, env) {
     const u = new URL(req.url);
     if (req.method === "GET") return new Response("brightspell-push ok");
-    if (req.method !== "POST") return json({ error: "method" }, 405);
+    if (req.method !== "POST" && req.method !== "DELETE") return json({ error: "method" }, 405);
     let b; try { const t = await req.text(); if (t.length > 2048) return json({ error: "size" }, 413); b = JSON.parse(t); } catch { return json({ error: "json" }, 400); }
     if (!b || typeof b.token !== "string" || !HEX.test(b.token)) return json({ error: "token" }, 400);
-    if (u.pathname === "/unregister") {
+    if (u.pathname === "/unregister" || (req.method === "DELETE" && u.pathname === "/register")) {
       await env.DB.prepare("DELETE FROM devices WHERE token=?").bind(b.token).run();
       await env.DB.prepare("DELETE FROM sent WHERE token=?").bind(b.token).run();
       return json({ ok: true });
     }
-    if (u.pathname !== "/register") return json({ error: "path" }, 404);
+    if (u.pathname !== "/register" || req.method !== "POST") return json({ error: "path" }, 404);
     const lat = Number(b.lat), lon = Number(b.lon);
     if (!(lat >= 20 && lat <= 55 && lon >= -130 && lon <= -60)) return json({ error: "outside US coverage" }, 400);
     const tz = typeof b.tz === "string" && /^[A-Za-z_\/+-]{3,40}$/.test(b.tz) ? b.tz : "America/New_York";
